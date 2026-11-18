@@ -1,0 +1,12 @@
+# Local runtime data & WhatsApp credentials (NEVER commit session DB!)
+data/
+*.db
+*.db-shm
+*.db-wal
+.env
+
+# Go build artifacts
+bin/
+*.exe
+*.out
+coverage.txt

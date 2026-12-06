@@ -66,6 +66,7 @@ func main() {
 	features.RegisterStickerFeatures(router, cfg.CommandPrefix)
 	features.RegisterPowerTools(router, agyBridge, cfg.CommandPrefix)
 	features.RegisterGameFeatures(router, gameMgr, cfg.CommandPrefix)
+	features.RegisterDelightFeatures(router, cfg.CommandPrefix)
 
 	// Start background scheduler for `!remind` timers
 	features.StartReminderScheduler(ctx, waClient, prodStore)

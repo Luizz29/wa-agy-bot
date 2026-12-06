@@ -29,8 +29,12 @@ type Config struct {
 	AgyEffort            string
 	AgyTimeout           time.Duration
 	AgyMaxConcurrent     int
+	AgyMaxPending        int  // per-sender cap on running+queued requests (spam guard)
 	AgyAutoReplyContacts bool // Default startup value; can also be toggled live via !autoreply
 	AgySystemPreamble    string
+	LLMBaseURL           string // OpenAI-compatible endpoint; when set, replaces the agy CLI
+	LLMAPIKey            string
+	LLMModel             string
 }
 
 // Load reads .env (if present) and environment variables into Config.
@@ -69,11 +73,15 @@ func Load() *Config {
 		AgyEnabled:           getEnvBool("AGY_ENABLED", true),
 		AgyBinary:            getEnv("AGY_BINARY", "agy"),
 		AgyWorkspaceDir:      agyWorkspace,
+		LLMBaseURL:           getEnv("LLM_BASE_URL", ""),
+		LLMAPIKey:            getEnv("LLM_API_KEY", ""),
+		LLMModel:             getEnv("LLM_MODEL", ""),
 		AgySandbox:           getEnvBool("AGY_SANDBOX", true),
 		AgyModel:             strings.TrimSpace(getEnv("AGY_MODEL", "")),
 		AgyEffort:            strings.TrimSpace(getEnv("AGY_EFFORT", "")),
 		AgyTimeout:           time.Duration(timeoutSec) * time.Second,
 		AgyMaxConcurrent:     maxConc,
+		AgyMaxPending:        getEnvInt("AGY_MAX_PENDING", 2),
 		AgyAutoReplyContacts: getEnvBool("AGY_AUTO_REPLY_CONTACTS", false),
 		AgySystemPreamble: getEnv(
 			"AGY_SYSTEM_PREAMBLE",

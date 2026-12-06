@@ -53,6 +53,9 @@ func (r execRunner) Run(ctx context.Context, args []string, workDir string) ([]b
 	return stdout.Bytes(), stderr.Bytes(), err
 }
 
+// ErrBusy means the sender already has too many requests waiting.
+var ErrBusy = errors.New("too many pending requests")
+
 // Bridge manages communication between WhatsApp users and `agy`.
 type Bridge struct {
 	cfg        *config.Config
@@ -62,6 +65,9 @@ type Bridge struct {
 	sem        chan struct{}
 	locksMu    sync.Mutex
 	senderLock map[string]*sync.Mutex
+	pending    map[string]int // in-flight + queued requests per sender
+	histMu     sync.Mutex
+	history    map[string][]chatMsg
 }
 
 // NewBridge creates an Antigravity CLI bridge and prepares its workspace & state store.
@@ -86,6 +92,8 @@ func NewBridge(cfg *config.Config) (*Bridge, error) {
 		runner:     execRunner{binary: cfg.AgyBinary},
 		sem:        make(chan struct{}, cfg.AgyMaxConcurrent),
 		senderLock: make(map[string]*sync.Mutex),
+		history:    make(map[string][]chatMsg),
+		pending:    make(map[string]int),
 	}, nil
 }
 
@@ -106,6 +114,8 @@ func NewBridgeWithRunner(cfg *config.Config, state *StateStore, runner Runner) *
 		runner:     runner,
 		sem:        make(chan struct{}, maxConc),
 		senderLock: make(map[string]*sync.Mutex),
+		history:    make(map[string][]chatMsg),
+		pending:    make(map[string]int),
 	}
 }
 
@@ -140,6 +150,26 @@ func (b *Bridge) AskWithAttachments(
 		message = "Deloken lampiran iki terus jelasno isine sing ringkes nganggo Basa Jawa khas Malangan (Arekan Malang + Boso Walikan sing natural)."
 	}
 
+	// Spam guard: allow at most AgyMaxPending requests (running + queued) per sender; extras are dropped.
+	maxPending := b.cfg.AgyMaxPending
+	if maxPending < 1 {
+		maxPending = 2
+	}
+	b.locksMu.Lock()
+	if b.pending[senderKey] >= maxPending {
+		b.locksMu.Unlock()
+		return "", ErrBusy
+	}
+	b.pending[senderKey]++
+	b.locksMu.Unlock()
+	defer func() {
+		b.locksMu.Lock()
+		if b.pending[senderKey]--; b.pending[senderKey] <= 0 {
+			delete(b.pending, senderKey)
+		}
+		b.locksMu.Unlock()
+	}()
+
 	// Serialize turns per sender so rapid messages share conversation history cleanly.
 	uLock := b.lockForSender(senderKey)
 	uLock.Lock()
@@ -151,6 +181,10 @@ func (b *Bridge) AskWithAttachments(
 		defer func() { <-b.sem }()
 	case <-ctx.Done():
 		return "", ctx.Err()
+	}
+
+	if b.cfg.LLMBaseURL != "" {
+		return b.askLLM(ctx, senderKey, senderName, message, attachments)
 	}
 
 	convID := b.state.GetConversation(senderKey)

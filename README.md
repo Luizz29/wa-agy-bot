@@ -127,6 +127,17 @@ On first launch:
 | `!help [keyword]` | Categorized command menu with keyword search |
 | `!ping` / `!whoami` | Bot latency & WhatsApp JID inspector |
 
+### ✨ Social & Surprise
+| Command | Description |
+| :--- | :--- |
+| `!snipe` | Recall the latest chat message from the bot's recent in-memory history |
+| `!chatstats` | See activity counts across the last 100 recorded chat messages |
+| `!coinflip` / `!dice [1-6]` | Cryptographically random coin flip or dice roll |
+| `!choose A \| B \| C` | Let the bot randomly choose one option |
+| `!rate <thing>` / `!ship A + B` | Playful random rating and compatibility score |
+| `!compliment [name]` / `!fortune` | A random wholesome message or fortune |
+| `!wordcount [text]` | Count words, characters, and lines (also works on a replied message) |
+
 ---
 
 ## Adding Your Own Custom Features & Games

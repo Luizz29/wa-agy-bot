@@ -2,6 +2,7 @@ package bot
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"sort"
@@ -305,6 +306,10 @@ func (r *Router) forwardToAgy(ctx context.Context, ic *IncomingContext, promptTe
 		}
 		return ic.Reply(ctx, answer)
 	})
+	if errors.Is(err, agy.ErrBusy) {
+		_ = ic.Reply(ctx, "⏳ Sabar sam, pesenmu sik akeh tho antri. Entenono jawaban sing mau sik.")
+		return
+	}
 	if err != nil {
 		log.Printf("[Agy] error answering %s (%s): %v", ic.SenderName, ic.SenderJID, err)
 		_ = ic.Reply(ctx, fmt.Sprintf("⚠️ Waduh sam, gagal njupuk balesan teko Antigravity (`agy`): %v", err))
